@@ -45,9 +45,19 @@ jobs:
         run: flutter test --reporter expanded
 
   build-macos:
-    name: Build macOS (Release)
+    name: Build macOS (${{ matrix.label }})
     needs: test
-    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            label: arm64
+            artifact: AnchorRead-macos-arm64
+          - os: macos-15-intel
+            label: Intel
+            artifact: AnchorRead-macos-intel
+    runs-on: ${{ matrix.os }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
@@ -74,13 +84,13 @@ jobs:
           mkdir -p dist
           ditto -c -k --sequesterRsrc --keepParent \
             build/macos/Build/Products/Release/anchor_read.app \
-            dist/AnchorRead-macos.zip
+            dist/${{ matrix.artifact }}.zip
 
       - name: Upload macOS artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
-          name: AnchorRead-macos
-          path: dist/AnchorRead-macos.zip
+          name: ${{ matrix.artifact }}
+          path: dist/${{ matrix.artifact }}.zip
 
   build-linux:
     name: Build Linux (Release)
@@ -128,7 +138,7 @@ jobs:
           tar -czf dist/AnchorRead-linux-x64.tar.gz -C dist AnchorRead-linux-x64
 
       - name: Upload Linux artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: AnchorRead-linux-x64
           path: dist/AnchorRead-linux-x64.tar.gz
